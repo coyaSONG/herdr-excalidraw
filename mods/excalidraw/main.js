@@ -4976,7 +4976,8 @@ var Excalidraw = class extends View {
   }
   // ---- coordinates -------------------------------------------------------------------
   herdrZoom() {
-    return Number(settings()?.zoom) || 1;
+    const s = settings();
+    return Number(s?.ui_scale) || (Number(s?.zoom) || 1) * (Number(s?.ui_zoom) || 1);
   }
   /** GPUI pixels (paths, pointer positions) per scene unit. */
   scale() {

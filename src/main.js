@@ -243,7 +243,12 @@ export default class Excalidraw extends View {
 
   // ---- coordinates -------------------------------------------------------------------
 
-  herdrZoom() { return Number(settings()?.zoom) || 1; }
+  herdrZoom() {
+    // Window px per mod px: the UI scale (zoom × ui_zoom), not zoom alone. Builds without
+    // ui_scale get the same product from its two parts.
+    const s = settings();
+    return Number(s?.ui_scale) || (Number(s?.zoom) || 1) * (Number(s?.ui_zoom) || 1);
+  }
   /** GPUI pixels (paths, pointer positions) per scene unit. */
   scale() { return this.vz * this.herdrZoom(); }
   toScene(local) { const s = this.scale(); return { x: local.x / s - this.scrollX, y: local.y / s - this.scrollY }; }

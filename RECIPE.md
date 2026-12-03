@@ -148,7 +148,7 @@ Choosing a drawing:
   `bindOrUnbindLinearElement`, `updateBoundElements`, `fixBindingsAfterDeletion`,
   `getBoundTextElement`, `redrawTextBoundingBox`, `refreshTextDimensions`,
   `setCustomTextMetricsProvider`.
-- **Herdr functions**: `props` (`file`, `overlay`), `settings` (zoom), `theme` (the list and
+- **Herdr functions**: `props` (`file`, `overlay`), `settings` (`ui_scale`, else `zoom` × `ui_zoom`), `theme` (the list and
   the loading/error message), `focused`, `panes`, `run` (`pane.split`, `tab.new`), `closeOverlay`,
   `pickFolder`, `readTextFile`, `writeTextFile`, `watchFolder`, `notify`, `home`, `appHome`;
   `fs/promises` `readdir`/`exists`/`mkdir`/`writeFile`; `localStorage`.
