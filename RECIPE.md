@@ -91,6 +91,18 @@ Choosing a drawing:
   deleted shapes come loose). Arrow keys nudge by 1 (shift: 10). `enter` edits the selected
   text or the selected shape's text. `escape` clears the selection and returns to Select.
   `cmd-a` selects everything. `cmd-z` undoes, `cmd-shift-z` and `cmd-y` redo (100 steps).
+- `shift-l`, or the books button after the tools, drops a list of every item in the
+  `.excalidrawlib` files of the `libraries_folder` setting (unset, the list asks for it)
+  over the canvas, in Herdr's picker look with a filter field; every word typed must appear in the
+  library or item name. ↑/↓ wrap over the first 150 matches, Enter or a click inserts, Escape or a
+  click on the canvas closes. Version 2 files (`libraryItems`) and version 1 files (`library`) are
+  read; an unnamed item takes its first text as its name, else `Item N`. A file that fails to read
+  or parse is skipped with a warning notification. Files are parsed once per pane; a reopen reads
+  only files added since.
+- An inserted item is a copy made with `duplicateElements` (new ids, seeds, version nonces and
+  group ids; labels and arrow bindings point at the copies, bindings to anything outside the item
+  are dropped), centred on the pointer for `shift-l` or on the view for the button, put in one new
+  outer group when it has several elements and no common one, and selected. One undo step.
 - Moving shapes drags the text inside them and keeps attached arrows attached. Moving an arrow
   without the shapes it is attached to detaches it.
 - The panel sets the style of the selection (one undo step) and of what you draw next.
@@ -110,7 +122,8 @@ Choosing a drawing:
 
 ## Built from
 
-- **One mod**, `mods/excalidraw/`: `main.js` (one esbuild bundle), `mod.json`,
+- **One mod**, `mods/excalidraw/`: `main.js` (one esbuild bundle), `mod.json`, `mod.schema.json`
+  (the `libraries_folder` setting),
   `fonts/Excalifont-Regular.ttf` with `fonts/OFL.txt`, `icons/<tool>.svg` (24×24 strokes,
   drawn with `svg()` from `mods/excalidraw/icons`, so the folder keeps that name), and license
   files. No `layouts/`.
@@ -139,6 +152,11 @@ Choosing a drawing:
   - `document.js`: reading with defaults for fields older files lack (`strokeSharpness` →
     `roundness` and the like), writing through `clearElementsForExport` and
     `syncInvalidIndices`, snapshot undo.
+  - `library.js`: `.excalidrawlib` parsing (through `normalizeElement`) and item copies
+    (`duplicateElements` with `randomizeSeed`, then the move and outer group); tested by
+    `bun test` (`test/`, with `bunfig.toml` preloading the same `@excalidraw/math/ellipse` fix).
+  - `library-picker.js`: the library list: folder listing, `fs.readFile` (libraries pass
+    `readTextFile`'s 1 MiB), an `InputState` filter, keys, the rows.
   - `shim.js` (prepended): `self`, `navigator`, `document.createElement`, `Path2D` keeping its
     SVG string, and `setTimeout`/`clearTimeout` as a queue the pane drains every 200ms.
 - **Excalidraw packages**: `@excalidraw/element`, `@excalidraw/common`, `@excalidraw/math` at
@@ -150,8 +168,9 @@ Choosing a drawing:
   `setCustomTextMetricsProvider`.
 - **Herdr functions**: `props` (`file`, `overlay`), `settings` (zoom), `theme` (the list and
   the loading/error message), `focused`, `panes`, `run` (`pane.split`, `tab.new`), `closeOverlay`,
-  `pickFolder`, `readTextFile`, `writeTextFile`, `watchFolder`, `notify`, `home`, `appHome`;
-  `fs/promises` `readdir`/`exists`/`mkdir`/`writeFile`; `localStorage`.
+  `pickFolder`, `readTextFile`, `writeTextFile`, `watchFolder`, `notify`, `home`, `appHome`,
+  `modSettings` (`libraries_folder`); `fs/promises` `readdir`/`readFile`/`exists`/`mkdir`/`writeFile`;
+  `localStorage`.
   `picker.js` is the list: folder listing, new-drawing names, keys, the rows; it reads
   `theme()` because it sits on Herdr's UI, while the editor's toolbar, panel and status row keep
   the fixed light palette of the canvas they float on.
@@ -191,7 +210,10 @@ Choosing a drawing:
 - With a Korean input method on, a tool shortcut letter can stay in the composition and land
   at the end of the next text typed.
 - Not built: resize and rotate handles, multi-point line editing, elbow arrows, adding images,
-  libraries, export. Those elements still draw and round-trip.
+  export. Those elements still draw and round-trip.
+- Key events from the library list's focused `Input` bubble to the pane's own key handler, where
+  letters switch tools: while the list is open the pane ignores them, and stops propagation only
+  for Escape, Enter and ↑/↓, so typed text still reaches the field (as Herdr's URL picker does).
 
 ## Done when
 
@@ -218,6 +240,11 @@ Choosing a drawing:
 - Double-clicking inside an unfilled rectangle, typing and Escape saves the text with the
   rectangle as its `containerId`; dragging from inside that rectangle moves both. A click inside
   an unfilled ellipse selects it.
+- `bun test` passes. With a version 1 and a version 2 library and a broken `.excalidrawlib` in
+  the libraries folder, `shift-l` lists the items of both (a warning names the broken one); typing
+  narrows the list; Enter adds the item at the pointer, selected, and dragging moves it whole. In
+  the file its elements have ids unlike the library's, and its labels' `containerId` and arrows'
+  bindings name the inserted copies.
 - Editing the file from outside redraws the pane within a second.
 - `+` zooms 1.2× about the canvas center, the percent button and `shift-0` return to 100%,
   `shift-1` fits the drawing, scrolling pans.

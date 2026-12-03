@@ -67,6 +67,15 @@ select all · arrows nudge · <kbd>Enter</kbd> edit text · <kbd>Esc</kbd> desel
 everything · <kbd>⇧0</kbd> back to 100% · − / + in the bottom bar.
 (<kbd>⌘=</kbd> <kbd>⌘-</kbd> <kbd>⌘0</kbd> stay Herdr's own zoom.)
 
+## Libraries
+
+Insert shapes from Excalidraw libraries (`.excalidrawlib` files, such as those from [libraries.excalidraw.com](https://libraries.excalidraw.com)).
+
+- **Press <kbd>⇧L</kbd>**, or the books button at the right of the toolbar. A list of every item in every library of the libraries folder drops down; type to filter by library or item name.
+- **Click** an item (or <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>) to add it. With <kbd>⇧L</kbd> it goes where the pointer is; with the button, in the middle of the view. It arrives selected, as one group, ready to drag. <kbd>Esc</kbd> closes the list.
+- **The folder** is the one you choose under Settings › Mods › Excalidraw (`mods.excalidraw.libraries_folder` in `settings.json`, for example `~/Excalidraw/Libraries`); until then the list asks for it. Both library formats are read; items without a name are listed by their first text, else as *Item N*.
+- A file that can't be read is skipped with a notification. Libraries are read the first time the list opens in a pane; files added later show up the next time it opens, while edits to a file already read show after the pane reopens.
+
 ## Saving and sync
 
 - Every change is saved to the file about half a second later. The bottom bar shows
@@ -79,7 +88,7 @@ everything · <kbd>⇧0</kbd> back to 100% · − / + in the bottom bar.
 ## Good to know
 
 - Not here yet: resize and rotate handles, editing multi-point lines and elbow arrows, adding
-  images, libraries, export. Such elements still show and are kept when saving.
+  images, export. Such elements still show and are kept when saving.
 - Clicking inside an unfilled shape selects it (Excalidraw only reacts to the outline), so a
   drag-to-select box has to start on empty canvas, outside any shape.
 - Herdr has no text measuring, so boxes around text are close but not exact. Excalifont has
@@ -92,13 +101,16 @@ everything · <kbd>⇧0</kbd> back to 100% · − / + in the bottom bar.
 
 - `src/main.js` — the pane: launcher and file list, file I/O, tools, pointer and keys, UI.
 - `src/picker.js` — the drawing list (launcher and in-pane).
+- `src/library.js` — reading `.excalidrawlib` files, and copying an item into a drawing.
+- `src/library-picker.js` — the library list.
+- `src/mod.schema.json` — the mod's settings.
 - `src/geometry.js` — elements to native paths, text and image boxes, layers.
 - `src/document.js` — reading (with defaults for older files), writing, undo history.
 - `src/shim.js` — browser globals the Excalidraw packages need, and a `setTimeout` queue.
 - `build.mjs` — bundles into `mods/excalidraw/` (committed), patches roughjs for QuickJS,
   copies Excalifont; `--install` copies the mod into Herdr.
 
-Check a build with `herdr-app check mods/excalidraw`. How the mod is built, and what to watch
+Check a build with `herdr-app check mods/excalidraw`; `bun test` runs the tests in `test/`. How the mod is built, and what to watch
 out for, is in [RECIPE.md](RECIPE.md).
 
 ## Licenses

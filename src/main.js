@@ -2,7 +2,7 @@
 // pane); opened with mod.open:excalidraw it is a launcher that opens drawings beside the pane.
 import { View, div, PathBuilder, image, svg } from "gpui-kit";
 import { TextareaState, Textarea } from "gpui-base";
-import { props, settings, theme, readTextFile, writeTextFile, watchFolder, notify, home, appHome, run, focused, panes, closeOverlay } from "herdr";
+import { props, settings, modSettings, theme, readTextFile, writeTextFile, watchFolder, notify, home, appHome, run, focused, panes, closeOverlay } from "herdr";
 import { Buffer } from "buffer";
 import * as fs from "fs/promises";
 import {
@@ -29,6 +29,8 @@ import {
 import { ROUNDNESS, FONT_FAMILY, getLineHeight } from "@excalidraw/common";
 import { buildLayers, toColor, fontName } from "./geometry.js";
 import { Picker } from "./picker.js";
+import { LibraryPicker } from "./library-picker.js";
+import { instantiateItem } from "./library.js";
 import { History, emptyDocument, parseDocument, serializeDocument } from "./document.js";
 
 // There is no text measuring API in Herdr mods. Excalidraw sizes text boxes with this:
@@ -133,7 +135,15 @@ export default class Excalidraw extends View {
     this.liveView = cx.new(class Live extends View { render() { return editor.renderLive(); } });
     // Escape ends text editing; the textarea keeps plain key events to itself, but bindings in an
     // enclosing key context still reach the wrapper's on_action.
-    cx.bind_keys([{ keystroke: "escape", action: "excalidraw_end_edit", context: "ExcalidrawTextEditor" }]);
+    cx.bind_keys([
+      { keystroke: "escape", action: "excalidraw_end_edit", context: "ExcalidrawTextEditor" },
+      { keystroke: "escape", action: "excalidraw_close_library", context: "ExcalidrawLibrary" },
+    ]);
+    // The library list, kept so a reopen reads only libraries added since; open while `libraryAt`
+    // (where the chosen item goes) is set.
+    this.libraryPicker = new LibraryPicker();
+    this.libraryAt = null;
+    this.hoverAt = null;
 
     this.watchGen = 0;
     const p = props() ?? {};
@@ -150,6 +160,7 @@ export default class Excalidraw extends View {
   // ---- choosing a drawing ------------------------------------------------------------
 
   openFile(file, cx) {
+    if (this.libraryAt) this.closeLibrary(cx);
     this.file = file;
     this.status = "loading";
     this.picker = null;
@@ -179,6 +190,7 @@ export default class Excalidraw extends View {
   }
 
   showPicker(cx) {
+    if (this.libraryAt) this.closeLibrary(cx);
     this.status = "pick";
     this.picker = new Picker(this.startFolder());
     cx.spawn(async (cx) => {
@@ -491,7 +503,23 @@ export default class Excalidraw extends View {
     return root.track_focus(this.focus)
       .on_key_down((e, cx) => this.onKey(e, cx))
       .on_key_up((e, cx) => { if (e.key === "space") { this.spaceDown = false; cx.notify(); } })
-      .children([canvas, this.toolbar(UI), this.stylePanel(UI), this.statusBar(UI)]);
+      .children([canvas, this.toolbar(UI), this.stylePanel(UI), this.statusBar(UI), this.libraryPanel(t)]);
+  }
+
+  /** The library list over the canvas; it sits on Herdr's UI, so it takes Herdr's theme. */
+  libraryPanel(t) {
+    if (!this.libraryAt) return div();
+    const list = this.libraryPicker.render(t, {
+      choose: (item, cx) => this.insertLibraryItem(item, cx),
+      close: (cx) => this.closeLibrary(cx),
+    });
+    return div().absolute().top(52).left(0).w_full().flex().justify_center().child(
+      div().id("library-panel").w(480).key_context("ExcalidrawLibrary")
+        .on_action("excalidraw_close_library", (_e, cx) => this.closeLibrary(cx))
+        .on_key_down((e, cx) => this.libraryKey(e, cx))
+        .on_mouse_down("left", (e, cx) => cx.stop_propagation())
+        .on_scroll_wheel((e, cx) => cx.stop_propagation())
+        .child(list));
   }
 
   /** A first step for an empty drawing; gone as soon as there is anything on the canvas. */
@@ -549,8 +577,14 @@ export default class Excalidraw extends View {
       .bg(active(it.id) ? t.selected : "#00000000").hover((s) => s.bg(t.hover))
       .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.setTool(it.id, cx); })
       .child(svg(`${ICONS}/${it.id}.svg`).size(18).text_color(active(it.id) ? SELECTION : t.foreground));
+    const library = div().id("tool-library").w(34).h(30).flex().items_center().justify_center().rounded(6).cursor_pointer()
+      .tooltip("Library — Shift+L")
+      .bg(this.libraryAt ? t.selected : "#00000000").hover((s) => s.bg(t.hover))
+      .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.libraryAt ? this.closeLibrary(cx) : this.openLibrary(null, cx); })
+      .child(svg(`${ICONS}/library.svg`).size(18).text_color(this.libraryAt ? SELECTION : t.foreground));
+    const divider = div().w(1).my(4).mx(2).bg(t.border);
     return div().absolute().top(8).left(0).w_full().flex().justify_center().child(
-      div().flex().gap(2).p(4).rounded(8).bg(t.surface).border(1).border_color(t.border).children(TOOLS.map(tool)));
+      div().flex().gap(2).p(4).rounded(8).bg(t.surface).border(1).border_color(t.border).children([...TOOLS.map(tool), divider, library]));
   }
 
   stylePanel(t) {
@@ -725,6 +759,7 @@ export default class Excalidraw extends View {
   onDown(e, cx) {
     this.focus.focus();
     if (this.editing) { this.endEdit(cx, {}); return; }
+    if (this.libraryAt) { this.closeLibrary(cx); return; }
     if (this.pointer) this.onUp(cx);
     if (!e.local_position) return;
     const p = this.toScene(e.local_position);
@@ -784,7 +819,10 @@ export default class Excalidraw extends View {
 
   onMove(e, cx) {
     const ptr = this.pointer;
-    if (!ptr || !e.local_position) return;
+    if (!e.local_position) return;
+    // Where a library item opened with the keyboard goes.
+    this.hoverAt = e.local_position;
+    if (!ptr) return;
     const p = this.toScene(e.local_position);
     if (ptr.mode === "pan") {
       const s = this.scale();
@@ -1010,6 +1048,69 @@ export default class Excalidraw extends View {
     this.rebuild(cx);
   }
 
+  // ---- library -----------------------------------------------------------------------
+
+  libraryFolder() {
+    return resolveFile(modSettings()?.libraries_folder);
+  }
+
+  /** Opens the list; the item goes at `at` (GPUI px in the canvas), else the view's centre. */
+  openLibrary(at, cx) {
+    if (this.editing) this.endEdit(cx, {});
+    const w = this.size?.width ?? 800;
+    const h = this.size?.height ?? 600;
+    const inside = at && at.x >= 0 && at.y >= 0 && at.x <= w && at.y <= h;
+    this.libraryAt = this.toScene(inside ? at : { x: w / 2, y: h / 2 });
+    const picker = this.libraryPicker;
+    picker.open((item, cx) => this.insertLibraryItem(item, cx));
+    cx.spawn(async (cx) => {
+      await picker.refresh(this.libraryFolder(), cx);
+      cx.notify();
+    });
+    cx.spawn(async (cx) => {
+      // The field takes the keyboard once it is on screen.
+      await cx.sleep(16);
+      if (this.libraryAt) picker.focus();
+    });
+    cx.notify();
+  }
+
+  closeLibrary(cx) {
+    if (!this.libraryAt) return;
+    this.libraryAt = null;
+    this.libraryPicker.close();
+    this.focus.focus();
+    cx.notify();
+  }
+
+  /** Esc, Enter, ↑↓ for the list; other keys go on to the field (stopping them would stop typing). */
+  libraryKey(e, cx) {
+    if (e.key === "escape") this.closeLibrary(cx);
+    // Enter may also arrive as the field's submit; the second one finds the list closed.
+    else if (e.key === "enter") this.insertLibraryItem(this.libraryPicker.shown()[this.libraryPicker.index], cx);
+    else if (this.libraryPicker.key(e)) cx.notify();
+    else return;
+    cx.stop_propagation();
+  }
+
+  /** Adds a copy of the item where the list was opened for, selected. */
+  insertLibraryItem(item, cx) {
+    const at = this.libraryAt;
+    if (!item || !at) return;
+    this.closeLibrary(cx);
+    let els;
+    try { els = instantiateItem(item.elements, at); } catch (e) {
+      notify({ title: `Excalidraw: can't insert ${item.name}`, body: String(e?.message ?? e), level: "error" });
+      return;
+    }
+    this.history.record(this.scene.getElementsIncludingDeleted());
+    this.scene.insertElements(els);
+    this.tool = "selection";
+    this.selected = new Set(els.filter((el) => !(el.type === "text" && el.containerId)).map((el) => el.id));
+    this.markDirty();
+    this.rebuild(cx);
+  }
+
   // ---- view --------------------------------------------------------------------------
 
   onWheel(e, cx) {
@@ -1090,7 +1191,10 @@ export default class Excalidraw extends View {
       if (e.key === "escape") this.endEdit(cx, {});
       return;
     }
+    // Keys while the library list is open are its own, even when the field has lost focus.
+    if (this.libraryAt) return this.libraryKey(e, cx);
     const k = e.keystroke;
+    if (k === "shift-l") return this.openLibrary(this.hoverAt, cx);
     const map = this.map();
     if (k === "cmd-z") return this.undo(cx);
     if (k === "cmd-shift-z" || k === "cmd-y") return this.redo(cx);

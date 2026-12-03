@@ -25,11 +25,11 @@ globalThis.Path2D ??= class Path2D { constructor(d) { this.d = d; } };
 
 
 // src/main.js
-import { View, div as div2, PathBuilder as PathBuilder2, image, svg } from "gpui-kit";
+import { View, div as div3, PathBuilder as PathBuilder2, image, svg } from "gpui-kit";
 import { TextareaState, Textarea } from "gpui-base";
-import { props, settings, theme, readTextFile, writeTextFile as writeTextFile2, watchFolder, notify, home as home2, appHome, run, focused, panes, closeOverlay } from "herdr";
+import { props, settings, modSettings, theme, readTextFile, writeTextFile as writeTextFile2, watchFolder, notify as notify2, home as home2, appHome, run, focused, panes, closeOverlay } from "herdr";
 import { Buffer } from "buffer";
-import * as fs2 from "fs/promises";
+import * as fs3 from "fs/promises";
 
 // node_modules/@excalidraw/math/dist/prod/index.js
 var y = 1e-4;
@@ -521,6 +521,7 @@ var er = 32;
 var tr = { LEGACY: 1, PROPORTIONAL_RADIUS: 2, ADAPTIVE_RADIUS: 3 };
 var ke = { architect: 0, artist: 1, cartoonist: 2 };
 var rr = { strokeColor: u.black, backgroundColor: u.transparent, fillStyle: "solid", strokeWidth: 2, strokeStyle: "solid", roughness: ke.artist, opacity: 100, locked: false };
+var mr = /* @__PURE__ */ Symbol.for("__test__originalId__");
 var Ke = ((r) => (r.ACTIVE = "active", r.AWAY = "away", r.IDLE = "idle", r))(Ke || {});
 var Er = 20;
 c();
@@ -582,6 +583,12 @@ var Ro = (e4) => {
   let [t, n] = e4;
   return { x: t, y: n };
 };
+var Fo = (e4, t, n = e4.length - 1) => {
+  n < 0 && (n = e4.length + n), n = Math.min(e4.length - 1, Math.max(n, 0));
+  let r = n + 1;
+  for (; --r > -1; ) if (t(e4[r], r, e4)) return r;
+  return -1;
+};
 var je = (e4) => {
   let t = e4.length === 5 && e4.substr(4, 1) === "0", n = e4.length === 9 && e4.substr(7, 2) === "00";
   return t || n || e4 === u.transparent;
@@ -589,6 +596,7 @@ var je = (e4) => {
 var Io = (e4) => e4.fillStyle !== "solid" || je(e4.backgroundColor);
 var Ko = () => D() ? 1 : Date.now();
 var Bo = (e4) => e4 instanceof Map ? e4 : e4.reduce((t, n) => (t.set(typeof n == "string" ? n : n.id, n), t), /* @__PURE__ */ new Map());
+var Go = (e4) => e4.reduce((t, n, r) => (t.set(n.id, [n, r]), t), /* @__PURE__ */ new Map());
 var Ze = (e4) => Array.isArray(e4) ? e4 : e4.values();
 var Vo = (e4) => Array.isArray(e4) ? e4 : Array.from(Ze(e4));
 var D = () => f.MODE === I2.TEST;
@@ -619,6 +627,7 @@ var us = (e4) => e4.replace(/\r?\n|\r/g, `
 `);
 var ps = (e4) => e4;
 var ds = (...e4) => Math.max(...e4.map((t) => t ? 1 : 0)) > 0;
+var Ts = (e4) => Array.isArray(e4) ? e4 : [e4];
 var Je = (e4) => Array.isArray(e4);
 var et2 = (e4) => Je(e4) ? e4.length : e4 instanceof Map || e4 instanceof Set ? e4.size : Object.keys(e4).length;
 var Ee = new S(Date.now());
@@ -2820,6 +2829,7 @@ var Me2 = (e4, t, n = false) => {
   }
   return !i && !n ? e4 : { ...e4, ...t, version: t.version ?? e4.version + 1, versionNonce: t.versionNonce ?? hs(), updated: Ko() };
 };
+var ka = (e4, t) => (e4.version = (t ?? e4.version) + 1, e4.versionNonce = hs(), e4.updated = Ko(), e4);
 var Mr = (e4) => e4.isBindingEnabled;
 var oe = 5;
 var kp = 10;
@@ -2988,6 +2998,22 @@ var za = (e4, t, n) => {
   if (t == null || n == null) return t;
   let { width: i, height: o } = n, { width: r, height: s } = e4, a = Math.max(1, Math.min(so(e4, i, o), t.gap * (i < o ? i / r : o / s)));
   return { ...t, gap: a };
+};
+var $a = (e4, t, n) => {
+  for (let i of e4) {
+    if ("boundElements" in i && i.boundElements && Object.assign(i, { boundElements: i.boundElements.reduce((o, r) => {
+      let s = t.get(r.id);
+      return s && o.push({ ...r, id: s }), o;
+    }, []) }), "containerId" in i && i.containerId && Object.assign(i, { containerId: t.get(i.containerId) ?? null }), "endBinding" in i && i.endBinding) {
+      let o = t.get(i.endBinding.elementId);
+      Object.assign(i, { endBinding: o ? { ...i.endBinding, elementId: o } : null });
+    }
+    if ("startBinding" in i && i.startBinding) {
+      let o = t.get(i.startBinding.elementId);
+      Object.assign(i, { startBinding: o ? { ...i.startBinding, elementId: o } : null });
+    }
+    G(i) && Object.assign(i, Tn2(i, n, { points: [i.points[0], i.points[i.points.length - 1]] }));
+  }
 };
 var ly = (e4, t) => {
   let n = Bo(e4);
@@ -3452,11 +3478,17 @@ var ml = (function() {
     t = null, e4 = null, n = null;
   }, o;
 })();
+var Gr = (e4, t) => t.groupIds.filter((n) => n !== e4.editingGroupId).find((n) => e4.selectedGroupIds[n]);
 var bm = (e4, t) => e4.groupIds.includes(t);
 var Ae2 = (e4, t) => {
   let n = [];
   for (let i of e4.values()) bm(i, t) && n.push(i);
   return n;
+};
+var xl = (e4, t, n) => {
+  let i = [...e4], o = t ? e4.indexOf(t) : -1, r = o > -1 ? o : e4.length;
+  for (let s = 0; s < r; s++) i[s] = n(i[s]);
+  return i;
 };
 var Jy = (function() {
   let e4 = null, t = null, n = null, i = (o, r) => (n != null && o === e4 && r.selectedElementIds === t || (n = o.some((s) => r.selectedElementIds[s.id]), e4 = o, t = r.selectedElementIds), n);
@@ -3485,6 +3517,13 @@ var pt2 = (e4, t, n) => {
   return o;
 };
 var Br = (e4, t) => Qe(t.selectedElementIds, e4) ? t.selectedElementIds : e4;
+var bl = (e4, t, n) => {
+  let i = Bo(e4);
+  for (let o of t) if (o.frameId) {
+    let r = n.get(o.id), s = n.get(o.frameId), a = r && i.get(r);
+    a && ye2(a, i, { frameId: s ?? null });
+  }
+};
 var qt = (e4, t) => {
   let n = [];
   for (let i of e4.values()) i.frameId === t && n.push(i);
@@ -3952,6 +3991,112 @@ P();
 P();
 P();
 P();
+var gf = (e4) => {
+  let t = e4.slice(), n = /* @__PURE__ */ new Set(), i = (r) => {
+    let s = r[0]?.groupIds?.join(""), a = [r[0]], l = [];
+    for (let c2 of r.slice(1)) c2.groupIds?.join("") === s ? a.push(c2) : l.push(c2);
+    return l.length ? [...a, ...i(l)] : a;
+  }, o = /* @__PURE__ */ new Map();
+  return t.forEach((r, s) => {
+    if (!o.has(r.id)) if (r.groupIds?.length) {
+      let a = r.groupIds[r.groupIds.length - 1], l = t.slice(s).filter((c2) => {
+        let d = c2?.groupIds?.some((u2) => u2 === a);
+        return d && o.set(c2.id, true), d;
+      });
+      for (let c2 of i(l)) n.add(c2);
+    } else n.add(r);
+  }), n.size !== e4.length ? (console.error("normalizeGroupElementOrder: lost some elements... bailing!"), e4) : [...n];
+};
+var xf = (e4) => {
+  let t = Go(e4), n = e4.slice(), i = /* @__PURE__ */ new Set();
+  return n.forEach((o, r) => {
+    o && (o.boundElements?.length ? (i.add(o), n[r] = null, o.boundElements.forEach((s) => {
+      let a = t.get(s.id);
+      a && s.type === "text" && (i.add(a[0]), n[a[1]] = null);
+    })) : o.type === "text" && o.containerId && t.get(o.containerId)?.[0].boundElements?.find((a) => a.id === o.id) || (i.add(o), n[r] = null));
+  }), i.size !== e4.length ? (console.error("normalizeBoundElementsOrder: lost some elements... bailing!"), e4) : [...i];
+};
+var Kl = (e4) => xf(gf(e4));
+var Sf = (e4, t, n, i) => {
+  let o = $r(n);
+  return D() && Mf(o, n.id), o.id = gs(), o.updated = Ko(), i && (o.seed = hs(), ka(o)), o.groupIds = xl(o.groupIds, e4, (r) => (t.has(r) || t.set(r, gs()), t.get(r))), o;
+};
+var l1 = (e4) => {
+  let { elements: t } = e4, n = "appState" in e4 ? e4.appState : { editingGroupId: null, selectedGroupIds: {} }, i = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map(), r = [], s = [], a = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map(), c2 = /* @__PURE__ */ new Map(), d = Bo(t), u2 = e4.type === "in-place" ? e4.idsOfElementsToDuplicate : new Map(t.map((h2) => [h2.id, h2]));
+  if (e4.type === "in-place") for (let h2 of Object.keys(e4.appState.selectedGroupIds)) t.filter((g) => g.groupIds?.includes(h2)).forEach((g) => u2.set(g.id, g));
+  t = Kl(t);
+  let p2 = t.slice(), m = (h2) => {
+    let x2 = Ts(h2).reduce((y3, b) => {
+      if (i.has(b.id)) return y3;
+      i.set(b.id, true);
+      let w3 = Sf(n.editingGroupId, o, b, e4.randomizeSeed);
+      return i.set(w3.id, true), c2.set(w3.id, w3), a.set(b.id, w3.id), l.set(w3.id, b), s.push(b), r.push(w3), y3.push(w3), y3;
+    }, []);
+    return Array.isArray(h2) ? x2 : x2[0] || null;
+  }, f2 = (h2, g) => {
+    if (g) {
+      if (h2 > p2.length - 1) {
+        p2.push(...Ts(g));
+        return;
+      }
+      p2.splice(h2 + 1, 0, ...Ts(g));
+    }
+  }, E3 = new Set(t.filter((h2) => u2.has(h2.id) && V2(h2)).map((h2) => h2.id));
+  for (let h2 of t) {
+    if (i.has(h2.id) || !u2.has(h2.id)) continue;
+    let g = Gr(n, h2);
+    if (g) {
+      let x2 = Ae2(t, g).flatMap((b) => V2(b) ? [...qt(t, b.id), b] : [b]), y3 = Fo(p2, (b) => b.groupIds?.includes(g));
+      f2(y3, m(x2));
+      continue;
+    }
+    if (!(h2.frameId && E3.has(h2.frameId))) {
+      if (V2(h2)) {
+        let x2 = h2.id, y3 = qt(t, x2), b = Fo(p2, (w3) => w3.frameId === x2 || w3.id === x2);
+        f2(b, m([...y3, h2]));
+        continue;
+      }
+      if (st2(h2)) {
+        let x2 = Z2(h2, d), y3 = Fo(p2, (b) => b.id === h2.id || "containerId" in b && b.containerId === h2.id);
+        x2 ? f2(y3, m([h2, x2])) : f2(y3, m(h2));
+        continue;
+      }
+      if (fe2(h2)) {
+        let x2 = Ce(h2, d), y3 = Fo(p2, (b) => b.id === h2.id || b.id === x2?.id);
+        x2 ? f2(y3, m([x2, h2])) : f2(y3, m(h2));
+        continue;
+      }
+      f2(Fo(p2, (x2) => x2.id === h2.id), m(h2));
+    }
+  }
+  if ($a(r, a, c2), bl(p2, s, a), e4.overrides) for (let h2 of r) {
+    let g = l.get(h2.id);
+    g && Object.assign(h2, e4.overrides({ duplicateElement: h2, origElement: g, origIdToDuplicateId: a }));
+  }
+  return { duplicatedElements: r, duplicateElementsMap: c2, elementsWithDuplicates: p2, origIdToDuplicateId: a };
+};
+var Vr = (e4, t = 0) => {
+  if (e4 == null || typeof e4 != "object") return e4;
+  let n = Object.prototype.toString.call(e4);
+  if (n === "[object Object]") {
+    let i = typeof e4.constructor == "function" ? Object.create(Object.getPrototypeOf(e4)) : {};
+    for (let o in e4) if (e4.hasOwnProperty(o)) {
+      if (t === 0 && (o === "shape" || o === "canvas")) continue;
+      i[o] = Vr(e4[o], t + 1);
+    }
+    return i;
+  }
+  if (Array.isArray(e4)) {
+    let i = e4.length, o = new Array(i);
+    for (; i--; ) o[i] = Vr(e4[i], t + 1);
+    return o;
+  }
+  return A2.DEV && n !== "[object Object]" && n !== "[object Array]" && n.startsWith("[object ") && console.warn(`_deepCloneElement: unexpected object type ${n}. This value will not be cloned!`), e4;
+};
+var $r = (e4) => Vr(e4);
+var Mf = (e4, t) => {
+  Object.defineProperty(e4, mr, { value: t, writable: false, enumerable: false });
+};
 P();
 P();
 var lc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -4358,7 +4503,7 @@ function transformFor(el, elementsMap, scale) {
 function piece(fill, width, color, dash, n, emit, loop = 0) {
   return { key: `${fill ? "F" : "S"}|${width.toFixed(3)}|${color}|${dash ? dash.join(",") : ""}|${loop}`, fill, width, color, dash, n, emit };
 }
-function drawablePieces(el, drawable, xf, scale) {
+function drawablePieces(el, drawable, xf2, scale) {
   const out = [];
   if (!drawable?.sets) return out;
   for (const set of drawable.sets) {
@@ -4372,12 +4517,12 @@ function drawablePieces(el, drawable, xf, scale) {
     loops.forEach((ops, i) => out.push(piece(fill, width, color, dash, ops.length, (b) => {
       for (const op2 of ops) {
         const d = op2.data;
-        if (op2.op === "move") b = b.move_to(...xf(d[0], d[1]));
-        else if (op2.op === "lineTo") b = b.line_to(...xf(d[0], d[1]));
+        if (op2.op === "move") b = b.move_to(...xf2(d[0], d[1]));
+        else if (op2.op === "lineTo") b = b.line_to(...xf2(d[0], d[1]));
         else if (op2.op === "bcurveTo") {
-          const [c1x, c1y] = xf(d[0], d[1]);
-          const [c2x, c2y] = xf(d[2], d[3]);
-          const [tx, ty] = xf(d[4], d[5]);
+          const [c1x, c1y] = xf2(d[0], d[1]);
+          const [c2x, c2y] = xf2(d[2], d[3]);
+          const [tx, ty] = xf2(d[4], d[5]);
           b = b.cubic_bezier_to(tx, ty, c1x, c1y, c2x, c2y);
         }
       }
@@ -4395,7 +4540,7 @@ function splitAtMoves(ops) {
   return loops;
 }
 var SVG_TOKEN = /[MLQTCZmlqtcz]|-?\d*\.?\d+(?:e[-+]?\d+)?/g;
-function svgPiece(d, color, xf) {
+function svgPiece(d, color, xf2) {
   const tok = d.match(SVG_TOKEN) || [];
   return piece(true, 0, color, null, tok.length, (b) => {
     let i = 0, cmd = "", cx = 0, cy = 0, qx = 0, qy = 0;
@@ -4409,12 +4554,12 @@ function svgPiece(d, color, xf) {
       if (cmd === "M") {
         cx = n();
         cy = n();
-        b = b.move_to(...xf(cx, cy));
+        b = b.move_to(...xf2(cx, cy));
         cmd = "L";
       } else if (cmd === "L") {
         cx = n();
         cy = n();
-        b = b.line_to(...xf(cx, cy));
+        b = b.line_to(...xf2(cx, cy));
       } else if (cmd === "Q" || cmd === "T") {
         if (cmd === "Q") {
           qx = n();
@@ -4425,25 +4570,25 @@ function svgPiece(d, color, xf) {
         }
         cx = n();
         cy = n();
-        const [tx, ty] = xf(cx, cy);
-        const [kx, ky] = xf(qx, qy);
+        const [tx, ty] = xf2(cx, cy);
+        const [kx, ky] = xf2(qx, qy);
         b = b.curve_to(tx, ty, kx, ky);
       } else if (cmd === "C") {
         const a = [n(), n(), n(), n(), n(), n()];
         cx = a[4];
         cy = a[5];
-        const [tx, ty] = xf(a[4], a[5]);
-        const [k1x, k1y] = xf(a[0], a[1]);
-        const [k2x, k2y] = xf(a[2], a[3]);
+        const [tx, ty] = xf2(a[4], a[5]);
+        const [k1x, k1y] = xf2(a[0], a[1]);
+        const [k2x, k2y] = xf2(a[2], a[3]);
         b = b.cubic_bezier_to(tx, ty, k1x, k1y, k2x, k2y);
       } else throw new Error(`unsupported SVG command ${cmd}`);
     }
     return b;
   });
 }
-function boxPiece(el, color, xf, scale) {
+function boxPiece(el, color, xf2, scale) {
   const w3 = el.width, h2 = el.height;
-  return piece(false, 1 * scale, color, [6 * scale, 4 * scale], 5, (b) => b.move_to(...xf(0, 0)).line_to(...xf(w3, 0)).line_to(...xf(w3, h2)).line_to(...xf(0, h2)).close());
+  return piece(false, 1 * scale, color, [6 * scale, 4 * scale], 5, (b) => b.move_to(...xf2(0, 0)).line_to(...xf2(w3, 0)).line_to(...xf2(w3, h2)).line_to(...xf2(0, h2)).close());
 }
 var FONTS = {
   1: "Excalifont",
@@ -4465,7 +4610,7 @@ var fontName = (family) => FONTS[family] ?? "Excalifont";
 function elementItem(el, elementsMap, scale, opts) {
   if (el.isDeleted || el.type === "selection") return null;
   const bounds = he2(el, elementsMap);
-  const xf = transformFor(el, elementsMap, scale);
+  const xf2 = transformFor(el, elementsMap, scale);
   const pieces = [];
   const texts = [];
   const images = [];
@@ -4475,13 +4620,13 @@ function elementItem(el, elementsMap, scale, opts) {
     if (color) texts.push({ x: el.x, y: el.y, w: el.width, h: el.height, lines: String(el.text).split("\n"), fontSize: el.fontSize, lineHeight: el.lineHeight, font: fontName(el.fontFamily), color, align: el.textAlign });
   } else if (el.type === "freedraw") {
     const color = toColor(el.strokeColor, el.opacity);
-    if (color && el.points.length) pieces.push(svgPiece(Wm(el), color, xf));
+    if (color && el.points.length) pieces.push(svgPiece(Wm(el), color, xf2));
   } else if (el.type === "image") {
     const file = opts.imagePath?.(el.fileId);
     if (file) images.push({ x: el.x, y: el.y, w: el.width, h: el.height, file });
-    else pieces.push(boxPiece(el, "#868e96", xf, scale));
+    else pieces.push(boxPiece(el, "#868e96", xf2, scale));
   } else if (el.type === "frame" || el.type === "magicframe") {
-    pieces.push(boxPiece(el, "#868e96", xf, scale));
+    pieces.push(boxPiece(el, "#868e96", xf2, scale));
     if (el.name) texts.push({ x: el.x, y: el.y - 20, w: Math.max(el.width, 1), h: 18, lines: [el.name], fontSize: 14, lineHeight: 1.25, font: "Helvetica", color: "#868e96", align: "left" });
   } else {
     let shape = null;
@@ -4491,8 +4636,8 @@ function elementItem(el, elementsMap, scale, opts) {
       shape = null;
     }
     const list = Array.isArray(shape) ? shape : shape ? [shape] : [];
-    for (const d of list) pieces.push(...drawablePieces(el, d, xf, scale));
-    if (!list.length) pieces.push(boxPiece(el, "#868e96", xf, scale));
+    for (const d of list) pieces.push(...drawablePieces(el, d, xf2, scale));
+    if (!list.length) pieces.push(boxPiece(el, "#868e96", xf2, scale));
   }
   if (!pieces.length && !texts.length && !images.length) return null;
   return { id: el.id, bounds, pieces, texts, images, ops: pieces.reduce((s, p2) => s + p2.n, 0) };
@@ -4765,6 +4910,166 @@ var Picker = class {
   }
 };
 
+// src/library-picker.js
+import { div as div2 } from "gpui-kit";
+import { h_flex as h_flex2, v_flex as v_flex2, Input, InputState } from "gpui-base";
+import { notify } from "herdr";
+import * as fs2 from "fs/promises";
+
+// src/library.js
+var LIBRARY_EXT = ".excalidrawlib";
+var liveElements = (elements) => Array.isArray(elements) ? elements.filter((e4) => e4 && typeof e4 === "object" && e4.type && e4.id && !e4.isDeleted).map(normalizeElement) : [];
+function itemName(item, elements, n) {
+  if (typeof item?.name === "string" && item.name.trim()) return item.name.trim();
+  const text = elements.find((e4) => e4.type === "text" && e4.text?.trim())?.text.trim().split("\n")[0];
+  return text || `Item ${n}`;
+}
+function parseLibrary(text) {
+  const data = JSON.parse(text);
+  if (!data || typeof data !== "object" || data.type && data.type !== "excalidrawlib") {
+    throw new Error('not an Excalidraw library (expected type "excalidrawlib")');
+  }
+  const raw = Array.isArray(data.libraryItems) ? data.libraryItems.map((item) => ({ item, elements: item?.elements })) : Array.isArray(data.library) ? data.library.map((elements) => ({ item: null, elements })) : null;
+  if (!raw) throw new Error("no libraryItems or library list");
+  const items = [];
+  for (const { item, elements } of raw) {
+    const els = liveElements(elements);
+    if (els.length) items.push({ name: itemName(item, els, items.length + 1), elements: els });
+  }
+  return items;
+}
+function instantiateItem(elements, at) {
+  const { duplicatedElements } = l1({ type: "everything", elements, randomizeSeed: true });
+  const ids = new Set(duplicatedElements.map((e4) => e4.id));
+  const [x1, y1, x2, y22] = tt2(duplicatedElements);
+  const dx = at.x - (x1 + x2) / 2;
+  const dy = at.y - (y1 + y22) / 2;
+  const outer = (e4) => e4.groupIds?.[e4.groupIds.length - 1];
+  const shared = outer(duplicatedElements[0]);
+  const group = duplicatedElements.length > 1 && !(shared && duplicatedElements.every((e4) => outer(e4) === shared)) ? gs() : null;
+  return duplicatedElements.map((e4) => ({
+    ...e4,
+    x: e4.x + dx,
+    y: e4.y + dy,
+    // Fractional order keys come from the library; the scene gives the copies new ones.
+    index: null,
+    frameId: e4.frameId && ids.has(e4.frameId) ? e4.frameId : null,
+    groupIds: group ? [...e4.groupIds ?? [], group] : e4.groupIds
+  }));
+}
+function matches(query, ...fields) {
+  const hay = fields.join(" ").toLowerCase();
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every((w3) => hay.includes(w3));
+}
+
+// src/library-picker.js
+var ROW2 = 30;
+var LIST_MAX2 = 360;
+var SHOWN = 150;
+var LibraryPicker = class {
+  constructor() {
+    this.folder = null;
+    this.byFile = /* @__PURE__ */ new Map();
+    this.items = [];
+    this.error = null;
+    this.loaded = false;
+    this.index = 0;
+    this.input = null;
+  }
+  /** Lists the folder's libraries, reading the ones not read yet; a bad file is skipped with a notice. */
+  async refresh(folder, cx) {
+    if (folder !== this.folder) {
+      this.folder = folder;
+      this.byFile = /* @__PURE__ */ new Map();
+    }
+    this.loaded = false;
+    let names;
+    if (!folder) {
+      this.items = [];
+      this.error = "Choose a libraries folder under Settings > Mods > Excalidraw.";
+      this.loaded = true;
+      return;
+    }
+    try {
+      names = (await fs2.readdir(folder, { withFileTypes: true })).filter((e4) => !e4.isDirectory() && e4.name.toLowerCase().endsWith(LIBRARY_EXT) && !e4.name.startsWith(".")).map((e4) => e4.name).sort((a, b) => a.localeCompare(b));
+      this.error = null;
+    } catch (e4) {
+      names = [];
+      this.error = `Can't list this folder (${e4?.message ?? e4}). Choose another under Settings > Mods > Excalidraw.`;
+    }
+    for (const name of names) {
+      if (this.byFile.has(name)) continue;
+      try {
+        this.byFile.set(name, parseLibrary(await fs2.readFile(`${folder}/${name}`, "utf8")));
+      } catch (e4) {
+        this.byFile.set(name, []);
+        notify({ title: `Excalidraw: skipped ${name}`, body: String(e4?.message ?? e4), level: "warning" });
+      }
+      await cx.sleep(0);
+    }
+    this.items = names.flatMap((file) => (this.byFile.get(file) ?? []).map((item) => ({ ...item, library: file.slice(0, -LIBRARY_EXT.length) })));
+    this.loaded = true;
+  }
+  /** Makes the filter field; `submit` is Enter in it. Call from an event handler, not render. */
+  open(submit) {
+    this.index = 0;
+    this.input = InputState.new({ placeholder: "Search libraries\u2026" });
+    this.input.on("change", (_e2, cx) => {
+      this.index = 0;
+      cx.notify();
+    });
+    this.input.on("submit", (_e2, cx) => submit(this.shown()[this.index], cx));
+  }
+  close() {
+    this.input?.release();
+    this.input = null;
+  }
+  focus() {
+    this.input?.focus();
+  }
+  shown() {
+    const q3 = this.input?.value() ?? "";
+    return this.items.filter((it) => matches(q3, it.library, it.name));
+  }
+  /** ↑↓ move (wrapping); returns whether the key was one of them. */
+  key(e4) {
+    const n = Math.min(this.shown().length, SHOWN);
+    if (!n || e4.key !== "down" && e4.key !== "up") return false;
+    this.index = e4.key === "down" ? (this.index + 1) % n : (this.index + n - 1) % n;
+    return true;
+  }
+  /** `t` is Herdr's theme; `choose(item, cx)` inserts, `close(cx)` dismisses. */
+  render(t, { choose, close }) {
+    const all = this.shown();
+    const rows = all.slice(0, SHOWN);
+    this.index = Math.min(this.index, Math.max(0, rows.length - 1));
+    const row = (item, i) => h_flex2().id(`lib-${i}`).mx(4).px(10).h(ROW2).flex_none().items_center().gap(10).rounded(7).cursor_pointer().when(i === this.index, (el) => el.bg(t.hover)).hover((s) => s.bg(t.hover)).on_mouse_down("left", (e4, cx) => {
+      cx.stop_propagation();
+      this.index = i;
+      choose(item, cx);
+    }).children([
+      div2().w(14).flex_none().text_color(t.dim).child("\u25C7"),
+      div2().flex_1().truncate().text_color(t.foreground).child(item.name),
+      div2().flex_none().max_w(180).truncate().text_size(11).text_color(t.muted).child(item.library)
+    ]);
+    const empty = !this.loaded ? "Loading libraries\u2026" : this.error ?? (this.items.length ? "No item matches." : `No ${LIBRARY_EXT} files in this folder.`);
+    const more = all.length - rows.length;
+    return v_flex2().w_full().p(14).gap(10).bg(t.popover).text_size(13).rounded(10).border_1().border_color(t.input).children([
+      h_flex2().items_center().gap(10).children([
+        div2().flex_1().text_size(15).font_semibold().text_color(t.foreground).child("Insert from library"),
+        div2().id("library-close").text_size(11).text_color(t.muted).cursor_pointer().on_mouse_down("left", (e4, cx) => {
+          cx.stop_propagation();
+          close(cx);
+        }).child("Esc")
+      ]),
+      div2().text_size(11).text_color(t.muted).truncate().child(tildify(this.folder ?? "")),
+      this.input ? Input.new(this.input).h(32).flex_none().px(10).rounded(8).border_1().border_color(t.accent).bg(t.background).text_color(t.foreground) : div2(),
+      rows.length ? v_flex2().id("library-list").h(Math.min(LIST_MAX2, rows.length * (ROW2 + 2))).min_h(0).gap(2).overflow_y_scrollbar().children(rows.map(row)) : div2().mx(4).px(10).h(ROW2).flex().items_center().text_color(t.muted).child(empty),
+      more > 0 ? div2().px(14).text_size(11).text_color(t.muted).child(`${more} more \u2014 type to narrow`) : div2()
+    ]);
+  }
+};
+
 // src/main.js
 var isWide = (c2) => c2 >= 4352 && c2 <= 4447 || c2 >= 11904 && c2 <= 42191 || c2 >= 44032 && c2 <= 55203 || c2 >= 63744 && c2 <= 64255 || c2 >= 65072 && c2 <= 65103 || c2 >= 65280 && c2 <= 65376 || c2 >= 65504 && c2 <= 65510 || c2 >= 127744 && c2 <= 129791;
 var lineWidth = (text, size) => {
@@ -4875,7 +5180,13 @@ var Excalidraw = class extends View {
         return editor.renderLive();
       }
     });
-    cx.bind_keys([{ keystroke: "escape", action: "excalidraw_end_edit", context: "ExcalidrawTextEditor" }]);
+    cx.bind_keys([
+      { keystroke: "escape", action: "excalidraw_end_edit", context: "ExcalidrawTextEditor" },
+      { keystroke: "escape", action: "excalidraw_close_library", context: "ExcalidrawLibrary" }
+    ]);
+    this.libraryPicker = new LibraryPicker();
+    this.libraryAt = null;
+    this.hoverAt = null;
     this.watchGen = 0;
     const p2 = props() ?? {};
     this.overlay = p2.overlay ?? null;
@@ -4887,6 +5198,7 @@ var Excalidraw = class extends View {
   }
   // ---- choosing a drawing ------------------------------------------------------------
   openFile(file, cx) {
+    if (this.libraryAt) this.closeLibrary(cx);
     this.file = file;
     this.status = "loading";
     this.picker = null;
@@ -4914,6 +5226,7 @@ var Excalidraw = class extends View {
     return f2?.cwd ?? panes().find((p2) => p2.tab === f2?.tab && p2.cwd)?.cwd ?? home2();
   }
   showPicker(cx) {
+    if (this.libraryAt) this.closeLibrary(cx);
     this.status = "pick";
     this.picker = new Picker(this.startFolder());
     cx.spawn(async (cx2) => {
@@ -4945,7 +5258,7 @@ var Excalidraw = class extends View {
     closeOverlay(this.overlay);
   }
   pickerActions() {
-    const fail = (what, e4) => notify({ title: `Excalidraw: ${what}`, body: String(e4?.message ?? e4), level: "error" });
+    const fail = (what, e4) => notify2({ title: `Excalidraw: ${what}`, body: String(e4?.message ?? e4), level: "error" });
     return {
       open: (name, cx) => this.choose(this.picker.path(name), cx),
       openInTab: this.overlay ? (name, cx) => this.choose(this.picker.path(name), cx, { tab: true }) : null,
@@ -5050,11 +5363,11 @@ var Excalidraw = class extends View {
     try {
       doc = parseDocument(text);
     } catch (e4) {
-      notify({ title: `${basename(this.file)} changed on disk`, body: `Not loaded: ${e4.message}`, level: "warning" });
+      notify2({ title: `${basename(this.file)} changed on disk`, body: `Not loaded: ${e4.message}`, level: "warning" });
       return;
     }
     if (this.dirty) {
-      notify({ title: `${basename(this.file)} changed on disk`, body: "Loaded the file's version; undo brings back your unsaved changes.", level: "warning" });
+      notify2({ title: `${basename(this.file)} changed on disk`, body: "Loaded the file's version; undo brings back your unsaved changes.", level: "warning" });
     }
     if (this.editing) this.endEdit(cx, { discard: true });
     this.history.record(this.scene.getElementsIncludingDeleted());
@@ -5074,14 +5387,14 @@ var Excalidraw = class extends View {
     const entries = Object.entries(this.doc.files ?? {}).filter(([id]) => !this.imageFiles.has(id));
     if (!entries.length) return;
     const dir = `${appHome()}/data/herdr-excalidraw`;
-    await fs2.mkdir(dir, { recursive: true });
+    await fs3.mkdir(dir, { recursive: true });
     for (const [id, f2] of entries) {
       const m = /^data:image\/([a-z0-9+.-]+);base64,(.*)$/is.exec(f2?.dataURL ?? "");
       if (!m) continue;
       const ext = { jpeg: "jpg", "svg+xml": "svg" }[m[1].toLowerCase()] ?? m[1].toLowerCase();
       const name = `${id.replace(/[^A-Za-z0-9_-]/g, "_")}.${ext}`;
       try {
-        await fs2.writeFile(`${dir}/${name}`, Buffer.from(m[2], "base64"));
+        await fs3.writeFile(`${dir}/${name}`, Buffer.from(m[2], "base64"));
         this.imageFiles.set(id, `data/herdr-excalidraw/${name}`);
       } catch (e4) {
         console.log(`excalidraw: image ${id}: ${e4?.message ?? e4}`);
@@ -5149,15 +5462,15 @@ var Excalidraw = class extends View {
       if (d.kind === "path") return window.paint_path(d.path, d.color).absolute().top(0).left(0).size_full();
       if (d.kind === "image") return image(d.file).absolute().left(d.x * vz).top(d.y * vz).w(d.w * vz).h(d.h * vz);
       const lineHeight = d.fontSize * d.lineHeight * vz;
-      return div2().absolute().left(d.x * vz).top(d.y * vz).w(Math.max(d.w, 1) * vz).font_family(d.font).text_size(d.fontSize * vz).line_height(`${lineHeight}px`).text_color(d.color).whitespace_nowrap().children(d.lines.map((line) => {
-        const row = div2().w_full().h(lineHeight).child(line || " ");
+      return div3().absolute().left(d.x * vz).top(d.y * vz).w(Math.max(d.w, 1) * vz).font_family(d.font).text_size(d.fontSize * vz).line_height(`${lineHeight}px`).text_color(d.color).whitespace_nowrap().children(d.lines.map((line) => {
+        const row = div3().w_full().h(lineHeight).child(line || " ");
         return d.align === "center" ? row.text_center() : d.align === "right" ? row.text_right() : row;
       }));
     });
   }
   renderLayer(idx) {
     const layer = this.layers[idx];
-    return div2().absolute().top(0).left(0).size_full().children(layer ? this.drawList(layer.draw, this.builtVz) : []);
+    return div3().absolute().top(0).left(0).size_full().children(layer ? this.drawList(layer.draw, this.builtVz) : []);
   }
   /** Elements being drawn or dragged, the selection outline, the marquee. */
   renderLive() {
@@ -5185,7 +5498,7 @@ var Excalidraw = class extends View {
         if (el) draw.push(outline(he2(el, map), "#e03131", [4, 3]));
       }
     }
-    return div2().absolute().top(0).left(0).size_full().children(this.drawList(draw, this.vz));
+    return div3().absolute().top(0).left(0).size_full().children(this.drawList(draw, this.vz));
   }
   /** Static layers whose bounds meet the view. */
   visibleLayerViews() {
@@ -5197,35 +5510,46 @@ var Excalidraw = class extends View {
   }
   render(_cx) {
     const t = theme();
-    const root = div2().id("excalidraw").size_full().relative().overflow_hidden().bg(t.background ?? "#ffffff").on_size_change((size, cx) => {
+    const root = div3().id("excalidraw").size_full().relative().overflow_hidden().bg(t.background ?? "#ffffff").on_size_change((size, cx) => {
       this.size = size;
       cx.notify();
     });
     if (this.status === "pick") {
       const list = this.picker.render(t, this.pickerActions(), this.overlay ? { title: "Open a drawing", escHint: true } : { title: "Open a drawing in this pane", escHint: Boolean(this.file), bg: t.background });
-      const host = this.overlay ? div2().id("excalidraw").w_full() : root;
+      const host = this.overlay ? div3().id("excalidraw").w_full() : root;
       return host.track_focus(this.focus).on_key_down((e4, cx) => this.pickerKey(e4, cx)).child(list);
     }
     if (this.status !== "ready") {
       const message = this.status === "error" ? ["Can't open the drawing.", this.error] : ["Loading\u2026"];
-      return root.child(div2().p(16).gap(8).text_size(13).text_color(t.foreground ?? "#1e1e1e").children(message.map((m) => div2().child(m))));
+      return root.child(div3().p(16).gap(8).text_size(13).text_color(t.foreground ?? "#1e1e1e").children(message.map((m) => div3().child(m))));
     }
     const bg = toColor(this.doc.appState.viewBackgroundColor) ?? "#ffffff";
     const cursor = (el) => this.tool === "hand" || this.spaceDown ? el.cursor_grab() : this.tool === "text" ? el.cursor_text() : this.tool === "selection" ? el.cursor_default() : el.cursor_crosshair();
-    const canvas = cursor(div2().id("canvas").absolute().top(0).left(0).size_full().bg(bg).overflow_hidden()).on_mouse_down("left", (e4, cx) => this.onDown(e4, cx)).on_mouse_down("middle", (e4, cx) => this.onPanStart(e4, cx)).on_mouse_move((e4, cx) => this.onMove(e4, cx)).on_mouse_up("left", (e4, cx) => this.onUp(cx)).on_mouse_up("middle", (e4, cx) => this.onUp(cx)).on_scroll_wheel((e4, cx) => this.onWheel(e4, cx)).child(div2().absolute().left(this.scrollX * this.vz).top(this.scrollY * this.vz).size_full().children([...this.visibleLayerViews(), this.liveView, ...this.textEditor()])).child(this.emptyHint());
+    const canvas = cursor(div3().id("canvas").absolute().top(0).left(0).size_full().bg(bg).overflow_hidden()).on_mouse_down("left", (e4, cx) => this.onDown(e4, cx)).on_mouse_down("middle", (e4, cx) => this.onPanStart(e4, cx)).on_mouse_move((e4, cx) => this.onMove(e4, cx)).on_mouse_up("left", (e4, cx) => this.onUp(cx)).on_mouse_up("middle", (e4, cx) => this.onUp(cx)).on_scroll_wheel((e4, cx) => this.onWheel(e4, cx)).child(div3().absolute().left(this.scrollX * this.vz).top(this.scrollY * this.vz).size_full().children([...this.visibleLayerViews(), this.liveView, ...this.textEditor()])).child(this.emptyHint());
     return root.track_focus(this.focus).on_key_down((e4, cx) => this.onKey(e4, cx)).on_key_up((e4, cx) => {
       if (e4.key === "space") {
         this.spaceDown = false;
         cx.notify();
       }
-    }).children([canvas, this.toolbar(UI), this.stylePanel(UI), this.statusBar(UI)]);
+    }).children([canvas, this.toolbar(UI), this.stylePanel(UI), this.statusBar(UI), this.libraryPanel(t)]);
+  }
+  /** The library list over the canvas; it sits on Herdr's UI, so it takes Herdr's theme. */
+  libraryPanel(t) {
+    if (!this.libraryAt) return div3();
+    const list = this.libraryPicker.render(t, {
+      choose: (item, cx) => this.insertLibraryItem(item, cx),
+      close: (cx) => this.closeLibrary(cx)
+    });
+    return div3().absolute().top(52).left(0).w_full().flex().justify_center().child(
+      div3().id("library-panel").w(480).key_context("ExcalidrawLibrary").on_action("excalidraw_close_library", (_e2, cx) => this.closeLibrary(cx)).on_key_down((e4, cx) => this.libraryKey(e4, cx)).on_mouse_down("left", (e4, cx) => cx.stop_propagation()).on_scroll_wheel((e4, cx) => cx.stop_propagation()).child(list)
+    );
   }
   /** A first step for an empty drawing; gone as soon as there is anything on the canvas. */
   emptyHint() {
-    if (this.elements().length || this.editing || this.pointer) return div2();
-    return div2().absolute().top(0).left(0).size_full().flex().flex_col().items_center().justify_center().gap(6).text_color(UI.muted).children([
-      div2().text_size(16).child("Pick a tool above, then drag on the canvas"),
-      div2().text_size(12).child("R rectangle \xB7 O ellipse \xB7 A arrow \xB7 P draw \xB7 T text \u2014 double-click anywhere to write")
+    if (this.elements().length || this.editing || this.pointer) return div3();
+    return div3().absolute().top(0).left(0).size_full().flex().flex_col().items_center().justify_center().gap(6).text_color(UI.muted).children([
+      div3().text_size(16).child("Pick a tool above, then drag on the canvas"),
+      div3().text_size(12).child("R rectangle \xB7 O ellipse \xB7 A arrow \xB7 P draw \xB7 T text \u2014 double-click anywhere to write")
     ]);
   }
   textEditor() {
@@ -5247,38 +5571,43 @@ var Excalidraw = class extends View {
     }
     let editor = Textarea.new(this.editing.state).font_family(fontName(el.fontFamily)).text_size(el.fontSize * vz).text_color(toColor(el.strokeColor) ?? "#1e1e1e");
     if (container) editor = editor.text_center();
-    return [div2().id("text-editor").absolute().left(x2 * vz).top(top * vz).w(width * vz).p(2).rounded(4).border(1).border_color(SELECTION).bg(`${SELECTION}0d`).key_context("ExcalidrawTextEditor").on_action("excalidraw_end_edit", (_e2, cx) => this.endEdit(cx, {})).on_key_down((e4, cx) => {
+    return [div3().id("text-editor").absolute().left(x2 * vz).top(top * vz).w(width * vz).p(2).rounded(4).border(1).border_color(SELECTION).bg(`${SELECTION}0d`).key_context("ExcalidrawTextEditor").on_action("excalidraw_end_edit", (_e2, cx) => this.endEdit(cx, {})).on_key_down((e4, cx) => {
       if (e4.key === "escape") this.endEdit(cx, {});
     }).child(editor)];
   }
   button(id, label, active, t, onPress) {
-    return div2().id(id).px(8).py(4).rounded(6).text_size(14).cursor_pointer().bg(active ? t.selected : "#00000000").text_color(t.foreground).hover((s) => s.bg(t.hover)).on_mouse_down("left", (e4, cx) => {
+    return div3().id(id).px(8).py(4).rounded(6).text_size(14).cursor_pointer().bg(active ? t.selected : "#00000000").text_color(t.foreground).hover((s) => s.bg(t.hover)).on_mouse_down("left", (e4, cx) => {
       cx.stop_propagation();
       onPress(cx);
     }).child(label);
   }
   toolbar(t) {
     const active = (id) => this.editing ? id === "text" : this.tool === id;
-    const tool = (it) => div2().id(`tool-${it.id}`).w(34).h(30).flex().items_center().justify_center().rounded(6).cursor_pointer().tooltip(`${it.title} \u2014 ${it.key}`).bg(active(it.id) ? t.selected : "#00000000").hover((s) => s.bg(t.hover)).on_mouse_down("left", (e4, cx) => {
+    const tool = (it) => div3().id(`tool-${it.id}`).w(34).h(30).flex().items_center().justify_center().rounded(6).cursor_pointer().tooltip(`${it.title} \u2014 ${it.key}`).bg(active(it.id) ? t.selected : "#00000000").hover((s) => s.bg(t.hover)).on_mouse_down("left", (e4, cx) => {
       cx.stop_propagation();
       this.setTool(it.id, cx);
     }).child(svg(`${ICONS}/${it.id}.svg`).size(18).text_color(active(it.id) ? SELECTION : t.foreground));
-    return div2().absolute().top(8).left(0).w_full().flex().justify_center().child(
-      div2().flex().gap(2).p(4).rounded(8).bg(t.surface).border(1).border_color(t.border).children(TOOLS.map(tool))
+    const library = div3().id("tool-library").w(34).h(30).flex().items_center().justify_center().rounded(6).cursor_pointer().tooltip("Library \u2014 Shift+L").bg(this.libraryAt ? t.selected : "#00000000").hover((s) => s.bg(t.hover)).on_mouse_down("left", (e4, cx) => {
+      cx.stop_propagation();
+      this.libraryAt ? this.closeLibrary(cx) : this.openLibrary(null, cx);
+    }).child(svg(`${ICONS}/library.svg`).size(18).text_color(this.libraryAt ? SELECTION : t.foreground));
+    const divider = div3().w(1).my(4).mx(2).bg(t.border);
+    return div3().absolute().top(8).left(0).w_full().flex().justify_center().child(
+      div3().flex().gap(2).p(4).rounded(8).bg(t.surface).border(1).border_color(t.border).children([...TOOLS.map(tool), divider, library])
     );
   }
   stylePanel(t) {
     const map = this.map();
     const selected = [...this.selected].map((id) => map.get(id)).filter(Boolean);
     const drawing = !["selection", "hand", "eraser"].includes(this.tool);
-    if (!drawing && !selected.length) return div2();
+    if (!drawing && !selected.length) return div3();
     const current = selected[0] ?? this.style;
-    const swatch = (prop, color) => div2().id(`${prop}-${color}`).w(20).h(20).rounded(4).cursor_pointer().border(current[prop] === color ? 2 : 1).border_color(current[prop] === color ? SELECTION : t.swatchBorder).bg(toColor(color) ?? "#ffffff").on_mouse_down("left", (e4, cx) => {
+    const swatch = (prop, color) => div3().id(`${prop}-${color}`).w(20).h(20).rounded(4).cursor_pointer().border(current[prop] === color ? 2 : 1).border_color(current[prop] === color ? SELECTION : t.swatchBorder).bg(toColor(color) ?? "#ffffff").on_mouse_down("left", (e4, cx) => {
       cx.stop_propagation();
       this.applyStyle(prop, color, cx);
-    }).child(color === "transparent" ? div2().text_size(11).text_center().child("\u2205") : "");
+    }).child(color === "transparent" ? div3().text_size(11).text_center().child("\u2205") : "");
     const option = (prop, value, label) => this.button(`${prop}-${value}`, label, current[prop] === value, t, (cx) => this.applyStyle(prop, value, cx));
-    const row = (name, items) => div2().flex().flex_col().gap(4).child(div2().text_size(11).text_color(t.muted).child(name)).child(div2().flex().gap(4).children(items));
+    const row = (name, items) => div3().flex().flex_col().gap(4).child(div3().text_size(11).text_color(t.muted).child(name)).child(div3().flex().gap(4).children(items));
     const hasText = selected.some((e4) => e4.type === "text" || Z2(e4, map)) || this.tool === "text";
     const rows = [
       row("Stroke", STROKES.map((c2) => swatch("strokeColor", c2))),
@@ -5290,19 +5619,19 @@ var Excalidraw = class extends View {
     ];
     if (hasText) rows.push(row("Font size", FONT_SIZES.map(([label, size]) => this.button(`fontSize-${size}`, label, (selected.find((e4) => e4.type === "text")?.fontSize ?? this.style.fontSize) === size, t, (cx) => this.applyStyle("fontSize", size, cx)))));
     if (this.panelCollapsed) {
-      return div2().id("style-panel-open").absolute().top(60).left(8).px(10).py(5).rounded(8).cursor_pointer().text_size(12).bg(t.surface).border(1).border_color(t.border).text_color(t.foreground).hover((s) => s.bg(t.hover)).tooltip("Show the style panel").on_mouse_down("left", (e4, cx) => {
+      return div3().id("style-panel-open").absolute().top(60).left(8).px(10).py(5).rounded(8).cursor_pointer().text_size(12).bg(t.surface).border(1).border_color(t.border).text_color(t.foreground).hover((s) => s.bg(t.hover)).tooltip("Show the style panel").on_mouse_down("left", (e4, cx) => {
         cx.stop_propagation();
         this.setPanelCollapsed(false, cx);
       }).child("Style \u25B8");
     }
-    const header = div2().flex().items_center().justify_between().children([
-      div2().text_size(12).font_semibold().child("Style"),
-      div2().id("style-panel-hide").px(6).rounded(4).cursor_pointer().text_color(t.muted).hover((s) => s.bg(t.hover)).tooltip("Hide the style panel").on_mouse_down("left", (e4, cx) => {
+    const header = div3().flex().items_center().justify_between().children([
+      div3().text_size(12).font_semibold().child("Style"),
+      div3().id("style-panel-hide").px(6).rounded(4).cursor_pointer().text_color(t.muted).hover((s) => s.bg(t.hover)).tooltip("Hide the style panel").on_mouse_down("left", (e4, cx) => {
         cx.stop_propagation();
         this.setPanelCollapsed(true, cx);
       }).child("Hide")
     ]);
-    return div2().id("style-panel").absolute().top(60).left(8).flex().flex_col().gap(10).p(10).rounded(8).bg(t.surface).border(1).border_color(t.border).text_color(t.foreground).on_mouse_down("left", (e4, cx) => cx.stop_propagation()).children([header, ...rows]);
+    return div3().id("style-panel").absolute().top(60).left(8).flex().flex_col().gap(10).p(10).rounded(8).bg(t.surface).border(1).border_color(t.border).text_color(t.foreground).on_mouse_down("left", (e4, cx) => cx.stop_propagation()).children([header, ...rows]);
   }
   setPanelCollapsed(collapsed, cx) {
     this.panelCollapsed = collapsed;
@@ -5311,14 +5640,14 @@ var Excalidraw = class extends View {
   }
   statusBar(t) {
     const state = this.editing ? "Editing text \xB7 Esc to finish" : this.saveError ? `Save failed: ${this.saveError}` : this.saving ? "Saving\u2026" : this.dirty ? "Unsaved" : this.lastText == null ? "New file" : "Saved";
-    return div2().absolute().bottom(8).left(8).flex().gap(6).items_center().text_size(12).text_color(t.muted).children([
+    return div3().absolute().bottom(8).left(8).flex().gap(6).items_center().text_size(12).text_color(t.muted).children([
       this.button("zoom-out", "\u2212", false, t, (cx) => this.zoomBy(1 / 1.2, null, cx)),
       this.button("zoom-reset", `${Math.round(this.vz * 100)}%`, false, t, (cx) => this.setZoom(1, null, cx)),
       this.button("zoom-in", "+", false, t, (cx) => this.zoomBy(1.2, null, cx)),
       this.button("undo", "\u21B6", false, t, (cx) => this.undo(cx)),
       this.button("redo", "\u21B7", false, t, (cx) => this.redo(cx)),
       this.button("open", "Open\u2026", false, t, (cx) => this.switchFile(cx)),
-      div2().child(`${basename(this.file)} \xB7 ${state}`)
+      div3().child(`${basename(this.file)} \xB7 ${state}`)
     ]);
   }
   // ---- tools and styles --------------------------------------------------------------
@@ -5430,6 +5759,10 @@ var Excalidraw = class extends View {
       this.endEdit(cx, {});
       return;
     }
+    if (this.libraryAt) {
+      this.closeLibrary(cx);
+      return;
+    }
     if (this.pointer) this.onUp(cx);
     if (!e4.local_position) return;
     const p2 = this.toScene(e4.local_position);
@@ -5486,7 +5819,9 @@ var Excalidraw = class extends View {
   }
   onMove(e4, cx) {
     const ptr = this.pointer;
-    if (!ptr || !e4.local_position) return;
+    if (!e4.local_position) return;
+    this.hoverAt = e4.local_position;
+    if (!ptr) return;
     const p2 = this.toScene(e4.local_position);
     if (ptr.mode === "pan") {
       const s = this.scale();
@@ -5714,6 +6049,63 @@ var Excalidraw = class extends View {
     this.focus.focus();
     this.rebuild(cx);
   }
+  // ---- library -----------------------------------------------------------------------
+  libraryFolder() {
+    return resolveFile(modSettings()?.libraries_folder);
+  }
+  /** Opens the list; the item goes at `at` (GPUI px in the canvas), else the view's centre. */
+  openLibrary(at, cx) {
+    if (this.editing) this.endEdit(cx, {});
+    const w3 = this.size?.width ?? 800;
+    const h2 = this.size?.height ?? 600;
+    const inside = at && at.x >= 0 && at.y >= 0 && at.x <= w3 && at.y <= h2;
+    this.libraryAt = this.toScene(inside ? at : { x: w3 / 2, y: h2 / 2 });
+    const picker = this.libraryPicker;
+    picker.open((item, cx2) => this.insertLibraryItem(item, cx2));
+    cx.spawn(async (cx2) => {
+      await picker.refresh(this.libraryFolder(), cx2);
+      cx2.notify();
+    });
+    cx.spawn(async (cx2) => {
+      await cx2.sleep(16);
+      if (this.libraryAt) picker.focus();
+    });
+    cx.notify();
+  }
+  closeLibrary(cx) {
+    if (!this.libraryAt) return;
+    this.libraryAt = null;
+    this.libraryPicker.close();
+    this.focus.focus();
+    cx.notify();
+  }
+  /** Esc, Enter, ↑↓ for the list; other keys go on to the field (stopping them would stop typing). */
+  libraryKey(e4, cx) {
+    if (e4.key === "escape") this.closeLibrary(cx);
+    else if (e4.key === "enter") this.insertLibraryItem(this.libraryPicker.shown()[this.libraryPicker.index], cx);
+    else if (this.libraryPicker.key(e4)) cx.notify();
+    else return;
+    cx.stop_propagation();
+  }
+  /** Adds a copy of the item where the list was opened for, selected. */
+  insertLibraryItem(item, cx) {
+    const at = this.libraryAt;
+    if (!item || !at) return;
+    this.closeLibrary(cx);
+    let els;
+    try {
+      els = instantiateItem(item.elements, at);
+    } catch (e4) {
+      notify2({ title: `Excalidraw: can't insert ${item.name}`, body: String(e4?.message ?? e4), level: "error" });
+      return;
+    }
+    this.history.record(this.scene.getElementsIncludingDeleted());
+    this.scene.insertElements(els);
+    this.tool = "selection";
+    this.selected = new Set(els.filter((el) => !(el.type === "text" && el.containerId)).map((el) => el.id));
+    this.markDirty();
+    this.rebuild(cx);
+  }
   // ---- view --------------------------------------------------------------------------
   onWheel(e4, cx) {
     const m = e4.modifiers ?? {};
@@ -5785,7 +6177,9 @@ var Excalidraw = class extends View {
       if (e4.key === "escape") this.endEdit(cx, {});
       return;
     }
+    if (this.libraryAt) return this.libraryKey(e4, cx);
     const k2 = e4.keystroke;
+    if (k2 === "shift-l") return this.openLibrary(this.hoverAt, cx);
     const map = this.map();
     if (k2 === "cmd-z") return this.undo(cx);
     if (k2 === "cmd-shift-z" || k2 === "cmd-y") return this.redo(cx);

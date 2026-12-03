@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Excalidraw mod.json",
+  "description": "What Herdr reads from the Excalidraw mod's mod.json, and the settings it takes. Your values live in settings.json under mods.excalidraw.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string", "description": "This file's schema, for editors." },
+    "title": { "type": "string", "description": "The mod's name, as Herdr shows it." },
+    "place": { "enum": ["left", "right", "top", "bottom", "none"], "description": "Where Herdr first docks the mod." },
+    "overlay": { "type": "object", "description": "How mod.open shows the launcher." },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "libraries_folder": {
+          "title": "Libraries folder",
+          "description": "The folder whose .excalidrawlib files the Library list (Shift+L in a drawing) offers. An absolute path, or one starting with ~/. Unset, the list asks for one.",
+          "type": "string",
+          "examples": ["~/Excalidraw/Libraries"]
+        }
+      }
+    }
+  }
+}
